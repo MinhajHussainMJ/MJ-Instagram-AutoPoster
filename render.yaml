@@ -1,0 +1,79 @@
+services:
+  - type: web
+    name: mj-autoposter-api
+    runtime: python
+    plan: starter
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    disk:
+      name: mj-autoposter-data
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATA_DIR
+        value: /var/data
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: OAUTH_STATE_SECRET
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: META_APP_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_API_VERSION
+        value: v22.0
+      - key: META_REDIRECT_URI
+        sync: false
+      - key: INSTAGRAM_TEST_MODE
+        value: "true"
+      - key: SIGNUP_ENABLED
+        value: "true"
+      - key: MAX_IMAGE_SIZE_MB
+        value: "20"
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: NOTIFICATION_EMAIL
+        sync: false
+
+  - type: cron
+    name: mj-autoposter-publisher
+    runtime: python
+    plan: starter
+    rootDir: backend
+    schedule: "* * * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/cron_tick.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: PUBLISHER_API_URL
+        fromService:
+          type: web
+          name: mj-autoposter-api
+          property: host
+      - key: CRON_SECRET
+        sync: false
+
+  - type: web
+    name: mj-autoposter-frontend
+    runtime: node
+    plan: starter
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
